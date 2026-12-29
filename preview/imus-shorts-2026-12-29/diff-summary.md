@@ -39,3 +39,11 @@ Check used: the inserted block is delimited by `<!-- WEB-24 shorts embed start -
 | About | https://integrativemedicine.us/about/ | DKUQup_gVKM, TfxE9qp6WSs | Next to 'Dr. Jonathan M. Fields, DAOM' in Meet the Team (after the team section) | yes |
 | Nutritional IV Therapy | https://integrativemedicine.us/treatments/nutritional-iv-therapy/ | xNQoZu05aLA | After 'What Are IV Infusions?' | yes |
 | Free Consultation | https://integrativemedicine.us/free-consultation/ | 6BHbAk21xsY, kNPDoBveTZM | Above the form | yes |
+
+
+## Patient before and after photo (added Dec 29, 2026)
+
+| Page | Added | Where | Identical to live after removing the added block and preview-only menu, banner, base and noindex changes |
+|---|---|---|---|
+| Functional Medicine | Patient Experience block with patient-before-after-1.jpg only, caption "60 pound weight loss in our functional medicine program", and "Individual results may vary." at the bottom of the block | Lower on the page, directly above the final CTA section "Are you ready to take back control of your life?" | yes |
+| Testimonials | One testimonial box matching the existing boxes: photo patient-before-after-1.jpg, blurb "Shamaya lost over 60 pounds and saw a dramatic improvement in her autoimmune psoriasis through our functional medicine program.", name Shamaya Chah, label Weight Loss, Autoimmune. No disclaimer added, because the live line "* Individual results vary. No guarantee of specific results..." is still visible at the bottom of the testimonials, just above the final CTA | In the first testimonial column, directly before the Annie Miller box, which is the first written testimonial box. The boxes above it are video testimonials | yes |
