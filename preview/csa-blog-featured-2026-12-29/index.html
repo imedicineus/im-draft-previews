@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Coral Springs blog featured images, before and after (built from live)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#222;font:16px/1.55 Arial,sans-serif}
+main{max-width:1400px;margin:auto;padding:24px}h1{font-size:30px;line-height:1.2;margin:12px 0}h2{font-size:22px;margin:26px 0 10px}
+.badge{display:inline-block;background:#eef2f4;padding:6px 12px;border-radius:5px;font-weight:bold}
+a{color:#234c6b}p{max-width:1000px}.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:20px 0;padding:16px;background:#f5f5f5;border-radius:8px}
+select,button{font:inherit;padding:8px 12px;border:1px solid #777;border-radius:5px;background:#fff;color:#222}
+button{cursor:pointer}button[aria-pressed=true]{background:#234c6b;color:white;border-color:#234c6b}
+.frames{display:flex;gap:20px;align-items:flex-start}.panel{flex:1;min-width:0}.panel h2{margin:0 0 8px}
+.viewport{overflow:hidden;background:#eee;border:1px solid #bbb;position:relative}
+iframe{border:0;display:block;transform-origin:top left;background:white}
+code,pre{font-family:Consolas,monospace}pre{background:#f5f5f5;padding:16px;overflow:auto;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid #ddd;text-align:left;padding:10px;vertical-align:top}
+.table{overflow:auto}.links{margin:8px 0 16px}
+@media(max-width:800px){main{padding:14px}.frames{flex-direction:column}.panel{width:100%}h1{font-size:25px}}
+</style></head><body><main>
+<span class="badge">Preview built from live. No changes have been made to the live site.</span>
+<h1>Coral Springs Acupuncture blog: featured images before and after</h1>
+<p>Sources: the live <a href="https://coralspringsacupuncture.com/blog/">blog index</a>, <a href="https://coralspringsacupuncture.com/category/chinese-medicine/">Chinese medicine archive</a>, and <a href="https://coralspringsacupuncture.com/difference-between-dry-needling-and-acupuncture/">latest single post</a>, captured Dec 29, 2026. These static copies have tracking scripts and forms disabled.</p>
+<div class="controls">
+<label>Page <select id="page"><option value="blog">Blog index</option><option value="archive">Chinese medicine archive</option><option value="single">Single post (unchanged)</option></select></label>
+<button id="desktop" aria-pressed="true">Desktop, 1440 px</button>
+<button id="mobile" aria-pressed="false">Mobile, 390 px</button>
+<span class="links"><a id="before-link" href="blog-before.html">Open full before page</a> | <a id="after-link" href="blog-after.html">Open full after page</a></span>
+</div>
+<div class="frames">
+<section class="panel"><h2>Before</h2><div class="viewport"><iframe id="before" title="Before, built from live"></iframe></div></section>
+<section class="panel"><h2>After proposed fix</h2><div class="viewport"><iframe id="after" title="After proposed fix, built from live"></iframe></div></section>
+</div>
+<h2>Cause</h2>
+<p>The Divi theme serves its cropped <code>et-pb-post-main-image-fullwidth</code> size (1080 by 675, or 16:10) on the blog index and category archives. The latest uploaded image is 1200 by 675 (16:9). Its logo is at the bottom left and its website address is at the bottom right. The cropped file removes about 60 pixels from each side of the original, cutting off both.</p>
+<p>CSS is not what cuts these edges. The displayed images keep the proportions of the files they receive. Because the missing pixels are already absent from the desktop file, changing CSS to <code>object-fit: contain</code> cannot restore them. The mobile responsive files for the latest image are uncropped. The latest single post does not display a separate featured image.</p>
+<div class="table"><table><thead><tr><th>Post image</th><th>Uploaded original</th><th>Desktop listing</th><th>Proposed change</th></tr></thead><tbody>
+<tr><td>Dry Needling vs Acupuncture</td><td>1200 by 675</td><td>1080 by 675, left and right cut off</td><td>Use complete original and existing uncropped smaller versions</td></tr>
+<tr><td>Chamber symposium poster</td><td>695 by 900</td><td>695 by 675, top and bottom cut off</td><td>Use complete original poster</td></tr>
+<tr><td>Three older posts</td><td>Square or landscape</td><td>Complete images</td><td>No change</td></tr>
+</tbody></table></div>
+<h2>Proposed smallest fix</h2>
+<p>Add one small must-use plugin at <code>wp-content/mu-plugins/csa-uncropped-blog-images.php</code>. On the blog index, archives, and search results only, it replaces cropped featured images with the existing complete upload and rebuilds the responsive image choices using only uncropped versions. No images need to be re-exported, no thumbnails need regeneration, and no blog posts need editing. Single posts remain unchanged.</p>
+<p><a href="csa-uncropped-blog-images.php.txt">View proposed WordPress plugin</a></p>
+</main>
+<script>
+let mode=window.innerWidth<800?'mobile':'desktop';
+const page=document.getElementById('page');
+function layout(){
+ const w=mode==='mobile'?390:1440,h=mode==='mobile'?844:1000;
+ for(const state of ['before','after']){
+  const f=document.getElementById(state),v=f.parentElement;
+  const scale=Math.min(1,v.clientWidth/w);
+  f.style.width=w+'px';f.style.height=h+'px';f.style.transform='scale('+scale+')';
+  f.style.marginLeft=Math.max(0,(v.clientWidth-w*scale)/2)+'px';
+  v.style.height=(h*scale)+'px';
+  v.style.background='#fff';
+ }
+ for(const m of ['desktop','mobile'])document.getElementById(m).setAttribute('aria-pressed',String(m===mode));
+}
+function load(){
+ for(const state of ['before','after']){
+  const f=document.getElementById(state),u=page.value+'-'+state+'.html';
+  f.src=u;document.getElementById(state+'-link').href=u;
+  f.onload=()=>{try{
+   const d=f.contentDocument,t=d.querySelector('a.entry-featured-image-url')||d.querySelector('h1');
+   if(t)f.contentWindow.scrollTo(0,t.getBoundingClientRect().top+f.contentWindow.scrollY-(mode==='mobile'?130:160));
+  }catch(e){}};
+ }
+ layout();
+}
+page.onchange=load;
+document.getElementById('desktop').onclick=()=>{mode='desktop';load()};
+document.getElementById('mobile').onclick=()=>{mode='mobile';load()};
+window.addEventListener('resize',layout);
+load();
+</script></body></html>

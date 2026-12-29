@@ -1,0 +1,69 @@
+<?php
+/**
+ * Plugin Name: Coral Springs uncropped blog featured images
+ * Description: Shows the complete featured image on the blog index and archives.
+ * Install only after approval: wp-content/mu-plugins/csa-uncropped-blog-images.php
+ */
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+add_action( 'template_redirect', function () {
+    if ( is_admin() || wp_doing_ajax() ) { return; }
+    if ( ! is_home() && ! is_archive() && ! is_search() ) { return; }
+    ob_start( 'csa_uncropped_blog_images' );
+}, PHP_INT_MAX );
+
+function csa_uncropped_blog_images( $html ) {
+    if ( ! is_string( $html ) || false === strpos( $html, 'entry-featured-image-url' ) ) { return $html; }
+    $result = preg_replace_callback( '#<article\b[^>]*\bid="post-(\d+)"[^>]*>.*?</article>#si', function ( $article ) {
+        $post_id = (int) $article[1];
+        $attachment = get_post_thumbnail_id( $post_id );
+        if ( ! $attachment ) { return $article[0]; }
+        $meta = wp_get_attachment_metadata( $attachment );
+        $full = wp_get_attachment_image_src( $attachment, 'full' );
+        if ( empty( $meta['sizes']['et-pb-post-main-image-fullwidth'] ) || ! $full ) { return $article[0]; }
+        $crop = $meta['sizes']['et-pb-post-main-image-fullwidth'];
+        $ratio = $full[1] / $full[2];
+        if ( abs( ( $crop['width'] / $crop['height'] ) - $ratio ) / $ratio < 0.015 ) { return $article[0]; }
+
+        $candidates = array();
+        foreach ( array( 'medium', 'medium_large', 'et-pb-image--responsive--phone', 'et-pb-image--responsive--tablet', 'large' ) as $name ) {
+            if ( empty( $meta['sizes'][$name] ) ) { continue; }
+            $size = $meta['sizes'][$name];
+            if ( abs( ( $size['width'] / $size['height'] ) - $ratio ) / $ratio > 0.015 ) { continue; }
+            $src = wp_get_attachment_image_src( $attachment, $name );
+            if ( $src ) { $candidates[(int) $src[1]] = $src[0]; }
+        }
+        $candidates[(int) $full[1]] = $full[0];
+        ksort( $candidates, SORT_NUMERIC );
+        $srcset = array();
+        foreach ( $candidates as $width => $url ) { $srcset[] = $url . ' ' . $width . 'w'; }
+
+        $changed = preg_replace_callback( '#<a\b[^>]*\bclass="[^"]*\bentry-featured-image-url\b[^"]*"[^>]*>.*?</a>#si', function ( $anchor ) use ( $full, $srcset ) {
+            $changed = preg_replace_callback( '#<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>#si', function ( $image ) use ( $full, $srcset ) {
+                $tag = $image[0];
+                return csa_set_uncropped_attributes( $tag, $full, $srcset );
+            }, $anchor[0] );
+            return null === $changed ? $anchor[0] : $changed;
+        }, $article[0] );
+        return null === $changed ? $article[0] : $changed;
+    }, $html );
+    return null === $result ? $html : $result;
+}
+
+function csa_set_uncropped_attributes( $tag, $full, $srcset ) {
+    $set = function ( $tag, $name, $value ) {
+        $pattern = '#(\s)' . preg_quote( $name, '#' ) . '\s*=\s*(?:"[^"]*"|\'[^\']*\')#i';
+        $attr = $name . '="' . esc_attr( $value ) . '"';
+        return preg_replace_callback( $pattern, function ( $m ) use ( $attr ) { return $m[1] . $attr; }, $tag );
+    };
+    foreach ( array( 'src', 'data-lazy-src' ) as $name ) {
+        if ( 'src' === $name && preg_match( '#\ssrc\s*=\s*"data:#i', $tag ) ) { continue; }
+        $tag = $set( $tag, $name, $full[0] );
+    }
+    foreach ( array( 'srcset', 'data-lazy-srcset' ) as $name ) {
+        $tag = $set( $tag, $name, implode( ', ', $srcset ) );
+    }
+    $tag = $set( $tag, 'width', (string) $full[1] );
+    $tag = $set( $tag, 'height', (string) $full[2] );
+    return $tag;
+}
